@@ -1,9 +1,9 @@
 import datetime as dt
 import html
 
-from bs4 import BeautifulSoup
-
 from Products.zms import standard
+from bs4 import BeautifulSoup, NavigableString
+
 from ...helpers import get_when, local_timezone, sanitize_html
 
 
@@ -32,6 +32,31 @@ class ZMSAgendaOutlookSchema:
         soup = BeautifulSoup(content, 'html.parser')
         for link in soup.find_all('a'):
             link['target'] = '_blank'
+
+        # extract tagline (aka Spitzmarke) to be displayed instead of categories
+        extracted_parts = []
+        collecting = False
+        for element in soup.descendants:
+            if not collecting:
+                if isinstance(element, NavigableString) and 'SPITZMARKE:' in element:
+                    prev = element.find_previous(['hr', 'p', 'div'])
+                    if prev and prev.name == 'hr':
+                        collecting = True
+                        after_marker = element.split('SPITZMARKE:', 1)[1]
+                        if after_marker.strip():
+                            extracted_parts.append(after_marker)
+                continue
+            if collecting:
+                if getattr(element, 'name', None) == 'hr':
+                    break
+                if isinstance(element, NavigableString):
+                    extracted_parts.append(str(element))
+        result = ' '.join(''.join(extracted_parts).split())
+        if isinstance(result, str) and result:
+            tagline = result
+        else:
+            tagline = None
+
         # remove editorial notes from rendering
         for tag in soup.find_all('blockquote'):
             tag.decompose()
@@ -59,7 +84,7 @@ class ZMSAgendaOutlookSchema:
             'eventLocation': event.location.displayName,  # TODO: handle geo-coords and multiple locations...?!
             'eventInfos': content if preview != href else '',  # if plain link set as eventUrl below and leave infos empty
             'eventInfosPreview': None,  # preview,  -> removed due to leading editorial notes in <blockquote>
-            'eventTagline': None,
+            'eventTagline': tagline,
             'eventCategories': event.categories,
             'eventImage': None,  # TODO: handle inline images - /event/body.content contains binary...?!
             'eventUrl': href if preview == href else None,
@@ -178,7 +203,7 @@ class ZMSAgendaOutlookSchema:
                     f"<br />{html.escape(event.get('event_submitter_email', ''))} {html.escape(event.get('event_submitter_phone', ''))}"
                     f"<hr />BEACHTE: {html.escape(event.get('event_submitter_hints', ''))}"
                     f"<hr />TURNUS: {html.escape(event.get('event_recurrence', ''))}"
-                    f"<hr />WEITERE KATEGORIE: {html.escape(event.get('event_categories-Comment', ''))}"
+                    f"<hr />SPITZMARKE: {html.escape(event.get('event_tagline', ''))}"
                     f"<hr /></blockquote><br />{html.escape(event.get('event_description', ''))} {link}"
             },
             "isAllDay": is_allday,
