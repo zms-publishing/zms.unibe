@@ -3,33 +3,40 @@
     xmlns:meta="http://namespaces.zope.org/meta"
     xmlns:five="http://namespaces.zope.org/five">
 
-  <include package="Zope2.App" />
+    <include package="Zope2.App" />
 
-  <!-- Load the meta -->
-  <include files="package-includes/*-meta.zcml" />
-  <five:loadProducts file="meta.zcml"/>
+    <!-- Load the meta -->
+    <include files="package-includes/*-meta.zcml" />
+    <five:loadProducts file="meta.zcml"/>
 
-  <!-- Load the configuration -->
-  <include files="package-includes/*-configure.zcml" />
-  <five:loadProducts />
+    <!-- Load the configuration -->
+    <include files="package-includes/*-configure.zcml" />
+    <five:loadProducts />
 
-  <!-- Load the configuration overrides-->
-  <includeOverrides files="package-includes/*-overrides.zcml" />
-  <five:loadProductsOverrides />
+    <!-- Load the configuration overrides-->
+    <includeOverrides files="package-includes/*-overrides.zcml" />
+    <five:loadProductsOverrides />
 
-  <configure
-    xmlns:zcml="http://namespaces.zope.org/zcml"
-    xmlns:browser="http://namespaces.zope.org/browser">
+    <configure
+        xmlns:zcml="http://namespaces.zope.org/zcml"
+        xmlns:browser="http://namespaces.zope.org/browser">
 
     <include
-      zcml:condition="installed zms.unibe.patches"
-      package="zms.unibe.patches" />
+        zcml:condition="installed zms.unibe.patches"
+        package="zms.unibe.patches" />
 
     <browser:resourceDirectory
-      name="zmi"
-      directory="../Zope/src/zmi/styles/resources"
-      permission="zope.Public" />
+        name="zmi"
+        directory="../lib/python3.14/site-packages/zmi/styles/resources"
+        zcml:condition="not-envvar ZMS_EDITABLE_INSTALL"
+        permission="zope.Public" />
+
+    <browser:resourceDirectory
+        name="zmi"
+        directory="../Zope/src/zmi/styles/resources"
+        zcml:condition="envvar ZMS_EDITABLE_INSTALL"
+        permission="zope.Public" />
       
-  </configure>     
+    </configure>     
   
 </configure>
