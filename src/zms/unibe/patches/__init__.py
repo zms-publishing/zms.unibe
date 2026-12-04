@@ -8,6 +8,7 @@ try:
     # initialize monkey patches on zope startup
     from .monkey import ExternalMethod_always_reloadIfChanged
     from .monkey import MemCached_log_instead_raise_ConnectionError
+    from .monkey import Products_zms_confmanager_getConfProperty
 
     if pybool(os.getenv('ZMS_UV_PACKAGE_MANAGER')):
         from .monkey import Products_zms_standard_get_installed_packages
