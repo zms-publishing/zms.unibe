@@ -5,21 +5,15 @@ from uuid import UUID
 
 import requests
 
+from ...helpers.system import strip_cmstest
+
 try:
-    from Products.zms import _blobfields, standard
+    from Products.zms import _blobfields
 except ImportError:
     pass  # ZMS-dependent getters require the optional zope extra.
 from ..enums import SiteType
 
 LOGGER = logging.getLogger('zms.unibe.utils.zms2sql.getters')
-
-
-def strip_cmstest(domain):
-    if domain is None:
-        return ''
-    if standard.pybool(os.getenv('STRIP_CMSTEST', True)):
-        return domain.replace('cmstest1.', '').replace('cmstest.', '').replace('cms.test.', '').replace('cmsint.', '')
-    return domain
 
 
 def get_attr(obj, attr, lang=None, dt_exec=True):
