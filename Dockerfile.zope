@@ -24,6 +24,6 @@ COPY ./src/zms/unibe/conf/* /app/dev/etc/
 
 # Requires an image from a private repository – permission is required to check it out.
 # Prerequisite: Set unibe-cms.build.target = unibe-cms (instead of unibe-cms-backend) to copy the assets into the image.
-COPY --from=ghcr.io/idasm-unibe-ch/unibe-cms:local /app/frontend/web/storybook/dist/assets /app/frontend/web/storybook/dist/assets
+COPY --from=ghcr.io/idasm-unibe-ch/unibe-cms:local /app/frontend/web/storybook/dist/assets /app/dev/frontend/web/storybook/dist/assets
 
 CMD ["/app/dev/.venv/bin/runwsgi", "-v", "/app/dev/etc/zope.ini"]

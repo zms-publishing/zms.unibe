@@ -127,8 +127,11 @@ def equip_cmstest(domain=None):
     environment = os.getenv('EQUIP_CMSTEST', '')
     if environment in ('cmsint', 'cmstest1', 'cmstest2', 'cmstest3', 'cmstest4'):
         suffix = f'.{environment}.unibe.ch'
-        return domain.replace(suffix, '.unibe.ch').replace('.unibe.ch', suffix)
+        for source_environment in ('cmsint', 'cmstest1', 'cmstest2', 'cmstest3', 'cmstest4', 'cmstest', 'cms.test'):
+            domain = domain.replace(f'.{source_environment}.unibe.ch', '.unibe.ch')
+        return domain.replace('.unibe.ch', suffix)
     return domain
+
 
 # Apply security assertions by ModuleSecurityInfo()
 # https://zope.readthedocs.io/en/latest/zdgbook/Security.html#external-modulesecurityinfo-declarations
