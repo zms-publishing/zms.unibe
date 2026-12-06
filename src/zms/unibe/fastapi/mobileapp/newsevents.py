@@ -488,17 +488,25 @@ def get_categories(
     # unfold ARRAY of topics
     categories = func.unnest(topics)
 
-    statement = (select(NewsEvents.type, categories, func.count()).
-                 group_by(NewsEvents.type).
-                 group_by(categories).
-                 where(get_attr_by_lang(lang,
-                                        de=NewsEvents.active_de,
-                                        en=NewsEvents.active_en,
-                                        fr=NewsEvents.active_fr)).
-                 where(NewsEvents.type.in_(['news', 'event'])).
-                 where(not_(NewsEvents.path.contains('/uniintern'))).
-                 where(not_(NewsEvents.path.contains('/trashcan'))).
-                 order_by(desc(func.count())),
+    category_counts = (select(NewsEvents.type.label('category_type'),
+                              categories.label('category_key'),
+                              func.count().label('category_count')).
+                       group_by(NewsEvents.type).
+                       group_by(categories).
+                       where(get_attr_by_lang(lang,
+                                              de=NewsEvents.active_de,
+                                              en=NewsEvents.active_en,
+                                              fr=NewsEvents.active_fr)).
+                       where(NewsEvents.type.in_(['news', 'event'])).
+                       where(not_(NewsEvents.path.contains('/uniintern'))).
+                       where(not_(NewsEvents.path.contains('/trashcan')))).subquery()
+    statement = (select(category_counts.c.category_type,
+                        category_counts.c.category_key,
+                        category_counts.c.category_count).
+                 order_by(desc(category_counts.c.category_count),
+                          func.lower(category_counts.c.category_key),
+                          category_counts.c.category_key,
+                          category_counts.c.category_type),
                  )
 
     results = session.exec(statement[0].offset(offset).limit(limit))

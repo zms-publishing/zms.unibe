@@ -1,5 +1,6 @@
-from fastapi import FastAPI
-from fastapi.responses import PlainTextResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
+from paste.httpexceptions import HTTPNotFound as PasteHTTPNotFound
 
 from . import cache, queue
 from .mobileapp import medianews, newsevents, servicelinks, uniaktuell
@@ -49,6 +50,18 @@ if pybool(os.getenv("API_V3")):
     print("FastAPI: Mounted /v3/docs for UniBE Mobile App")
     v3.main_state = api.state  # to access parent api.state in mounted subapp v3
     api.mount("/v3", v3)
+
+
+@v1.exception_handler(PasteHTTPNotFound)
+@v3.exception_handler(PasteHTTPNotFound)
+def handle_paste_http_not_found(request: Request, exc: PasteHTTPNotFound):
+    # get_zmsindex() (used by zmscontent endpoints) raises Paste's HTTPNotFound,
+    # which FastAPI does not know how to handle. Translate it into a proper
+    # JSON 404 response instead of an unhandled 500.
+    return JSONResponse(
+        status_code=404,
+        content={"detail": exc.detail or "Not Found"},
+    )
 
 
 @v1.get("/healthcheck")

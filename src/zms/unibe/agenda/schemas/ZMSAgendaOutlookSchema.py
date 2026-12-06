@@ -39,7 +39,7 @@ class ZMSAgendaOutlookSchema:
         for element in soup.descendants:
             if not collecting:
                 if isinstance(element, NavigableString) and 'SPITZMARKE:' in element:
-                    prev = element.find_previous(['hr', 'p', 'div'])
+                    prev = element.find_previous('hr')
                     if prev and prev.name == 'hr':
                         collecting = True
                         after_marker = element.split('SPITZMARKE:', 1)[1]

@@ -31,16 +31,18 @@ def zms2sql(models, zms_context, drop=False, verbose=False):
                         lang_dict_system = {}
                     lang_dict_user = zms_context.get_lang_dict()
                     lang_dict_agenda = json.loads(zms_context.unibe['agenda-categories.json']())
-    
-                    lang_dict = lang_dict_user | lang_dict_system | lang_dict_agenda
+
+                    lang_dict = {}
+                    for dictionary in (lang_dict_system, lang_dict_user, lang_dict_agenda):
+                        for key, value in dictionary.items():
+                            lang_dict.setdefault(key, {}).update(value)
                     entries = [model.model_validate({"key": key, **val})
                                for key, val in lang_dict.items()  # see agenda-categories.json for conventions 
                                if "@campus.unibe.ch" not in key and key != "ub-agenda"]
     
-                    if inspect(sqlengine).has_table(model.__name__.lower()):
-                        model.__table__.drop(sqlengine)
                     if not inspect(sqlengine).has_table(model.__name__.lower()):
                         model.__table__.create(sqlengine)
+                    session.exec(model.__table__.delete())
                     session.add_all(entries)
                     session.commit()
     

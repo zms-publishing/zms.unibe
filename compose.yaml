@@ -127,6 +127,7 @@ services:
       - UVICORN_HOST=0.0.0.0
       - UVICORN_PORT=8000
       - ZEO_URL=zeo:8000
+      - ZMS_EDITABLE_INSTALL=true
       - ZMS_URL=http://zope:8080
       - ZMS_UV_PACKAGE_MANAGER=true
       - ZODB_CONF=zodb-relstorage.conf

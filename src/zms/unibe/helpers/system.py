@@ -2,8 +2,6 @@ import logging
 import os
 from unittest.mock import MagicMock
 
-from Products.zms import standard
-
 from .MockDecorator import MockDecorator
 
 try:
@@ -110,9 +108,12 @@ def strip_cmstest(domain=None):
     if domain is None:
         return ''
     domain = str(domain)
-    if standard.pybool(os.getenv('STRIP_CMSTEST', True)):
+    if os.getenv('STRIP_CMSTEST', True) in (True,'true','True',1,'1'):
         return (domain
                 .replace('cmstest1.', '')
+                .replace('cmstest2.', '')
+                .replace('cmstest3.', '')
+                .replace('cmstest4.', '')
                 .replace('cmstest.', '')
                 .replace('cms.test.', '')
                 .replace('cmsint.', ''))
@@ -123,19 +124,11 @@ def equip_cmstest(domain=None):
     if domain is None:
         return ''
     domain = str(domain)
-    match os.getenv('EQUIP_CMSTEST', ''):
-        case 'cmsint':
-            return domain.replace('.unibe.ch', '.cmsint.unibe.ch')
-        case 'cmstest1':
-            return domain.replace('.unibe.ch', '.cmstest1.unibe.ch')
-        case 'cmstest2':
-            return domain.replace('.unibe.ch', '.cmstest2.unibe.ch')
-        case 'cmstest3':
-            return domain.replace('.unibe.ch', '.cmstest3.unibe.ch')
-        case 'cmstest4':
-            return domain.replace('.unibe.ch', '.cmstest4.unibe.ch')
-        case _:
-            return domain
+    environment = os.getenv('EQUIP_CMSTEST', '')
+    if environment in ('cmsint', 'cmstest1', 'cmstest2', 'cmstest3', 'cmstest4'):
+        suffix = f'.{environment}.unibe.ch'
+        return domain.replace(suffix, '.unibe.ch').replace('.unibe.ch', suffix)
+    return domain
 
 # Apply security assertions by ModuleSecurityInfo()
 # https://zope.readthedocs.io/en/latest/zdgbook/Security.html#external-modulesecurityinfo-declarations
