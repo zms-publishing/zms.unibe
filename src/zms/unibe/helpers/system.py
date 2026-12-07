@@ -1,4 +1,5 @@
 import logging
+import os
 from unittest.mock import MagicMock
 
 from .MockDecorator import MockDecorator
@@ -101,6 +102,36 @@ def is_dev_or_test(context) -> bool:
             or url.startswith('http://localhost:')
             or url.startswith('http://127.0.0.1:')
     )
+
+
+def strip_cmstest(domain=None):
+    if domain is None:
+        return ''
+    domain = str(domain)
+    if os.getenv('STRIP_CMSTEST', True) in (True,'true','True',1,'1'):
+        return (domain
+                .replace('cmstest1.', '')
+                .replace('cmstest2.', '')
+                .replace('cmstest3.', '')
+                .replace('cmstest4.', '')
+                .replace('cmstest.', '')
+                .replace('cms.test.', '')
+                .replace('cmsint.', ''))
+    return domain
+
+
+def equip_cmstest(domain=None):
+    if domain is None:
+        return ''
+    domain = str(domain)
+    environment = os.getenv('EQUIP_CMSTEST', '')
+    if environment in ('cmsint', 'cmstest1', 'cmstest2', 'cmstest3', 'cmstest4'):
+        suffix = f'.{environment}.unibe.ch'
+        for source_environment in ('cmsint', 'cmstest1', 'cmstest2', 'cmstest3', 'cmstest4', 'cmstest', 'cms.test'):
+            domain = domain.replace(f'.{source_environment}.unibe.ch', '.unibe.ch')
+        return domain.replace('.unibe.ch', suffix)
+    return domain
+
 
 # Apply security assertions by ModuleSecurityInfo()
 # https://zope.readthedocs.io/en/latest/zdgbook/Security.html#external-modulesecurityinfo-declarations

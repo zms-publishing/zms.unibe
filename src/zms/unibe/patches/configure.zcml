@@ -3,28 +3,34 @@
     xmlns:zcml="http://namespaces.zope.org/zcml"
     xmlns:browser="http://namespaces.zope.org/browser">
 
-  <configure
-      xmlns:cmf="http://namespaces.zope.org/cmf"
-      zcml:condition="installed Products.CMFCore"
-      >
     <!-- invoked in etc/site.zcml by <include zcml:condition="installed zms.unibe.patches" package="zms.unibe.patches" />  -->
     <!-- provokes loading of zms.unibe.patches.__init.py__ to initialize monkey patches and security assertions on zope startup -->
+    <configure
+        xmlns:cmf="http://namespaces.zope.org/cmf"
+        zcml:condition="installed Products.CMFCore">
+        
     <cmf:registerDirectory
-      name="assets"
-      directory="../../../../frontend/web/storybook/dist/assets"
-      recursive="True" />
-  </configure>
+        name="assets"
+        zcml:condition="not-envvar ZMS_EDITABLE_INSTALL"
+        directory="../../../../../../../frontend/web/storybook/dist/assets"
+        recursive="True" />
+        
+    <cmf:registerDirectory
+        name="assets"
+        zcml:condition="envvar ZMS_EDITABLE_INSTALL"
+        directory="../../../../dev/frontend/web/storybook/dist/assets"
+        recursive="True" />
+        
+    </configure>
 
-  <subscriber
-      for="ZPublisher.interfaces.IPubSuccess"
-      handler="zms.unibe.utils.subscribers.transform_html_to_markdown"
-      zcml:condition="envvar ZMS_ENABLE_MARKDOWN_RENDERING"
-      />
+    <subscriber
+        handler="zms.unibe.utils.subscribers.transform_html_to_markdown"
+        zcml:condition="envvar ZMS_ENABLE_MARKDOWN_RENDERING"
+        for="ZPublisher.interfaces.IPubSuccess" />
 
-  <subscriber
-      for="ZPublisher.interfaces.IPubSuccess"
-      handler="zms.unibe.utils.subscribers.add_csp_headers"
-      zcml:condition="envvar ZMS_ENABLE_CSP_HEADERS"
-      />
+    <subscriber
+        handler="zms.unibe.utils.subscribers.add_csp_headers"
+        zcml:condition="envvar ZMS_ENABLE_CSP_HEADERS" 
+        for="ZPublisher.interfaces.IPubSuccess" />
 
 </configure>

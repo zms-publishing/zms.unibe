@@ -2,7 +2,7 @@ import pathlib
 
 from AccessControl.SecurityManagement import newSecurityManager
 from AccessControl.users import system as user
-from fastapi import HTTPException
+from paste.httpexceptions import HTTPNotFound
 from zope.globalrequest import setRequest
 
 import Zope2
@@ -57,7 +57,6 @@ def get_zmsindex(portal_master, context):
     path = [x for x in str(portal_master).split('/') if x not in ('', 'content')]
     zmsindex = traverse(path, context)
     if not zmsindex:
-        raise HTTPException(status_code=404,
-                            detail=f"Portal master '{portal_master}' not found.")
+        raise HTTPNotFound(detail=f"Portal master '{portal_master}' not found.")
     return zmsindex
     
