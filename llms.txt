@@ -1,0 +1,35 @@
+# zms.unibe
+
+> Python library that extends [ZMS](https://github.com/zms-publishing/ZMS) and [Zope](https://github.com/zopefoundation/Zope) and adds [FastAPI](https://fastapi.tiangolo.com) support. It powers the Web/Mobile Platform of the University of Bern (UniBE) and also ships a standalone set of Helper Functions usable in any Python project. Requires Python 3.12+. Licensed under MIT, Copyright (c) 2020-2026 UniBE.
+
+Three ways to consume this package, each adding dependencies via `uv add` with optional extras (`--extra zope`, `--extra fastapi`, `--extra msgraphapi`, `--extra alembic`, `--extra pydevd-pycharm`, `--extra rq`):
+1. **Standalone library** – only `zms.unibe.helpers` (date/time, string, system utilities), no Zope/FastAPI needed.
+2. **ZMS Content Management System** – adds Zope + ZMS + Products.* for the ZMI backend.
+3. **FastAPI headless API** – adds FastAPI/Uvicorn to expose a RESTful API (`/v1` content/scheduler endpoints, `/v3` mobile-app endpoints) in front of ZODB content, using SQLModel to mirror selected ZMS objects into SQL (PostgreSQL via SQLAlchemy/relstorage, migrated with Alembic).
+
+## Docs
+
+- [README.md](https://github.com/zms-publishing/zms.unibe/blob/main/README.md): Installation from scratch for all three usage modes (standalone, Zope/ZMS, FastAPI), with exact `uv init` / `uv add` / `mkwsgiinstance` / `runwsgi` / `fastapi run` command transcripts and expected output.
+- [EXAMPLES.md](https://github.com/zms-publishing/zms.unibe/blob/main/EXAMPLES.md): Code examples for the standalone Helper Functions, usable from Python Scripts, Page Templates (TAL), or plain Python: `zms.unibe.helpers.datetime.local_timezone` and `.get_when` (timezone normalization and Babel-based localized formatting, including relative/delta formatting), `zms.unibe.helpers.string.sanitize_html` (HTML→Markdown/HTML sanitization via MarkItDown/BeautifulSoup, 'more...' link extraction), `flatten_to_str_list` and `normalize_split_by` (string list splitting/normalization). Includes the RestrictedPython `site.zcml` include required to use helpers in `py`, `zpt`, `dtml` code.
+- [TIMEZONES.md](https://github.com/zms-publishing/zms.unibe/blob/main/TIMEZONES.md): Full list of supported IANA timezone names used as the `tz` argument of the datetime helpers (default is `Europe/Zurich`).
+- [dev/README.md](https://github.com/zms-publishing/zms.unibe/blob/main/dev/README.md): Development environment overview, package feature overview and dependency list, project structure, Docker Compose multi-container setup (`zope`, `memcached`, `fastapi`, `redis`, `postgresql` services), the `zms2sql` and `update-zope-constraints` CLI utilities, monkey-patches/security-assertions install via `site.zcml`, and instructions to checkout/link Zope, ZMS, and private `unibe-cms` content-model repos for local editable development.
+- [AGENTS.md](https://github.com/zms-publishing/zms.unibe/blob/main/AGENTS.md): Instructions for AI coding agents working in this repository (module map, build/test/lint commands, conventions).
+
+## Source layout (src/zms/unibe/)
+
+- `helpers/`: Standalone helper functions (`datetime.py`, `string.py`, `system.py`, `DotDict.py`, `MockDecorator.py`) — the only module needed for standalone use.
+- `fastapi/`: FastAPI app entrypoints (`app.py` main app, `main.py` sub-apps) and endpoint modules (`mobileapp`, `zmscontent`).
+- `foundation/`, `agenda/`, `announcements/`, `contacts/`, `datatables/`, `formulator/`, `layouts/`, `mobileapp/`, `teasers/`, `uniaktuell/`: Domain modules, each typically with `schemas/` (Pydantic) and `sqlmodels/` (SQLModel ORM) sub-packages mirroring ZMS content objects to SQL.
+- `patches/`: `monkey` patches for third-party packages and `security` assertions enabling helper use in RestrictedPython; enabled via `site.zcml` include.
+- `conf/`: Zope application server configuration (`zope.conf`, `zope.ini`, `zodb-relstorage.conf`, `zodb-zeo.conf`, `configure.zcml`, `site.zcml`).
+- `alembic/`: SQL database schema migrations (see its own README).
+- `utils/`: `zms2sql` CLI (ZMS→SQL mapping tool), `zope/` (context/update/zodb utilities), `db.py`, `dependencies.py`, `enums.py`, `subscribers.py`, `types.py`.
+- `tasks/`: Scheduled/cron job configuration (`cron_config.py`, `task_config.py`).
+- `maintenance/`: Scheduler registry.
+
+## Optional
+
+- [Dockerfile.zope](https://github.com/zms-publishing/zms.unibe/blob/main/Dockerfile.zope), [Dockerfile.fastapi](https://github.com/zms-publishing/zms.unibe/blob/main/Dockerfile.fastapi): Container images for the Zope/ZMS stack and the FastAPI headless stack, respectively.
+- [compose.yaml](https://github.com/zms-publishing/zms.unibe/blob/main/compose.yaml): Docker Compose definition for local multi-service development (`zope`, `fastapi`, `memcached`, `redis`, `postgresql`) with file-watch sync.
+- [pyproject.toml](https://github.com/zms-publishing/zms.unibe/blob/main/pyproject.toml): Package metadata, extras (`zope`, `fastapi`, `msgraphapi`, `alembic`, `pydevd-pycharm`, `rq`), and console scripts (`zms2sql`, `update-zope-constraints`).
+- [Web/Mobile Platform docs](https://idasm-unibe-ch.github.io/unibe-web-mobile/): External documentation for the UniBE platform that this package powers, including the headless RESTful [CMS API](https://idasm-unibe-ch.github.io/unibe-web-mobile/CMSAPI/).
