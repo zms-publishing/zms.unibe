@@ -23,9 +23,10 @@ class ZMSAgendaOutlookSchema:
         # -> check below if the link is the only content
         # -> render as a direct link without a modal overlay
         href = sanitize_html(event.body.content, 'href')
-        href = href if href.startswith('http') else None
+        href = href if href.startswith('http') else ''
+        link = f'<p><a href="{href}" target="_blank">{href[8:]}</a></p>'
         
-        preview = (event.bodyPreview or '').strip()
+        # preview = (event.bodyPreview or '').strip()
         content = sanitize_html(event.body.content)
 
         # make all links open in a new tab
@@ -60,7 +61,7 @@ class ZMSAgendaOutlookSchema:
         # remove editorial notes from rendering
         for tag in soup.find_all('blockquote'):
             tag.decompose()
-        content = str(soup)
+        content = str(soup).strip()
 
         return {
             'eventId': event.id,
@@ -82,12 +83,12 @@ class ZMSAgendaOutlookSchema:
             'eventEndDayWeek': get_when(end, 'weekday', locale),
 
             'eventLocation': event.location.displayName,  # TODO: handle geo-coords and multiple locations...?!
-            'eventInfos': content if preview != href else '',  # if plain link set as eventUrl below and leave infos empty
+            'eventInfos': content if content != link else '',  # if link only -> leave infos empty and set as eventUrl below
             'eventInfosPreview': None,  # preview,  -> removed due to leading editorial notes in <blockquote>
             'eventTagline': tagline,
             'eventCategories': event.categories,
             'eventImage': None,  # TODO: handle inline images - /event/body.content contains binary...?!
-            'eventUrl': href if preview == href else None,
+            'eventUrl': href if content == link else None,
         }
 
     def mapping_attachment(self, attachment):
@@ -148,7 +149,7 @@ class ZMSAgendaOutlookSchema:
 
         link = html.escape(event.get('event_link', ''))
         if link.startswith('https://'):
-            link = f"<a href='{link}' target='_blank'>{link[8:]}</a>"
+            link = f'<a href="{link}" target="_blank">{link[8:]}</a>'
 
         if event.get('event_categories'):
             if isinstance(event.event_categories, list):
