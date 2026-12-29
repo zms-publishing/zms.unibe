@@ -23,7 +23,7 @@ class ZMSAgendaOutlookSchema:
         # -> check below if the link is the only content
         # -> render as a direct link without a modal overlay
         href = sanitize_html(event.body.content, 'href')
-        href = href if href.startswith('http') else ''
+        href = href if href.startswith('https://') else ''
         link = f'<p><a href="{href}" target="_blank">{href[8:]}</a></p>'
         
         # preview = (event.bodyPreview or '').strip()
@@ -31,8 +31,8 @@ class ZMSAgendaOutlookSchema:
 
         # make all links open in a new tab
         soup = BeautifulSoup(content, 'html.parser')
-        for link in soup.find_all('a'):
-            link['target'] = '_blank'
+        for a in soup.find_all('a'):
+            a['target'] = '_blank'
 
         # extract tagline (aka Spitzmarke) to be displayed instead of categories
         extracted_parts = []
