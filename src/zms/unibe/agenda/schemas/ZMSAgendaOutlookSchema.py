@@ -7,6 +7,14 @@ from bs4 import BeautifulSoup, NavigableString
 from ...helpers import get_when, local_timezone, sanitize_html
 
 
+def _get_a_tag(link: str):
+    link = link.strip()
+    if link and not link.startswith('http'):
+        link = f'https://{link}'
+    text = link.replace('https://', '').replace('http://', '')
+    return f'<a href="{link}" target="_blank">{text}</a>'
+
+
 class ZMSAgendaOutlookSchema:
     def mapping(self, event, attachments, account, locale):
 
@@ -23,15 +31,14 @@ class ZMSAgendaOutlookSchema:
         # -> check below if the link is the only content
         # -> render as a direct link without a modal overlay
         href = sanitize_html(event.body.content, 'href')
-        href = href if href.startswith('http') else None
         
-        preview = (event.bodyPreview or '').strip()
+        # preview = (event.bodyPreview or '').strip()
         content = sanitize_html(event.body.content)
 
         # make all links open in a new tab
         soup = BeautifulSoup(content, 'html.parser')
-        for link in soup.find_all('a'):
-            link['target'] = '_blank'
+        for a in soup.find_all('a'):
+            a['target'] = '_blank'
 
         # extract tagline (aka Spitzmarke) to be displayed instead of categories
         extracted_parts = []
@@ -60,7 +67,7 @@ class ZMSAgendaOutlookSchema:
         # remove editorial notes from rendering
         for tag in soup.find_all('blockquote'):
             tag.decompose()
-        content = str(soup)
+        content = str(soup).strip()
 
         return {
             'eventId': event.id,
@@ -82,12 +89,12 @@ class ZMSAgendaOutlookSchema:
             'eventEndDayWeek': get_when(end, 'weekday', locale),
 
             'eventLocation': event.location.displayName,  # TODO: handle geo-coords and multiple locations...?!
-            'eventInfos': content if preview != href else '',  # if plain link set as eventUrl below and leave infos empty
+            'eventInfos': content if not (content.startswith('<p><a href=') and content.endswith('</a></p>')) else '',
             'eventInfosPreview': None,  # preview,  -> removed due to leading editorial notes in <blockquote>
             'eventTagline': tagline,
             'eventCategories': event.categories,
             'eventImage': None,  # TODO: handle inline images - /event/body.content contains binary...?!
-            'eventUrl': href if preview == href else None,
+            'eventUrl': href if content.startswith('<p><a href=') and content.endswith('</a></p>') else None,
         }
 
     def mapping_attachment(self, attachment):
@@ -146,10 +153,6 @@ class ZMSAgendaOutlookSchema:
         if end_datetime <= begin_datetime:
             end_datetime = local_timezone(end_datetime, days_delta=1)
 
-        link = html.escape(event.get('event_link', ''))
-        if link.startswith('https://'):
-            link = f"<a href='{link}' target='_blank'>{link[8:]}</a>"
-
         if event.get('event_categories'):
             if isinstance(event.event_categories, list):
                 categories = event.event_categories.copy()
@@ -204,7 +207,7 @@ class ZMSAgendaOutlookSchema:
                     f"<hr />BEACHTE: {html.escape(event.get('event_submitter_hints', ''))}"
                     f"<hr />TURNUS: {html.escape(event.get('event_recurrence', ''))}"
                     f"<hr />SPITZMARKE: {html.escape(event.get('event_tagline', ''))}"
-                    f"<hr /></blockquote><br />{html.escape(event.get('event_description', ''))} {link}"
+                    f"<hr /></blockquote><br />{html.escape(event.get('event_description', ''))} {_get_a_tag(html.escape(event.get('event_link', '')))}"
             },
             "isAllDay": is_allday,
             "start": {
